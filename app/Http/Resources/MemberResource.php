@@ -16,11 +16,11 @@ class MemberResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            // TODO: tambahkan field 'name' dari data member
+            'name' => $this->name,
 
-            // TODO: tambahkan field 'books' menggunakan whenLoaded('books')
-            // Contoh format bisa dilihat pada BookResource.php,
-            // bedanya di sini relasinya berupa banyak data (array), bukan satu.
+            'books' => BookResource::collection(
+                $this->whenLoaded('books')
+            ),
         ];
     }
 }

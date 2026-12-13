@@ -39,24 +39,34 @@ class MemberController extends Controller
      * 4. Kembalikan response JSON konfirmasi peminjaman
      */
     public function borrowBook(Request $request, Member $member)
-    {
-        // Validasi input sederhana (sudah disediakan)
-        $request->validate([
-            'book_id' => 'required|exists:books,id',
-        ]);
+{
+    // Validasi input
+    $request->validate([
+        'book_id' => 'required|exists:books,id',
+    ]);
 
-        // TODO: cari Book berdasarkan $request->book_id
+    // Mencari buku berdasarkan ID
+    $book = Book::findOrFail($request->book_id);
 
-
-        // TODO: cek apakah buku masih tersedia (is_available)
-
-
-        // TODO: update Book -> hubungkan ke member ini dan tandai tidak tersedia
-
-
-        // TODO: kembalikan response JSON, contoh:
-        // return response()->json(['message' => 'Buku berhasil dipinjam']);
+    // Memeriksa ketersediaan buku
+    if (!$book->is_available) {
+        return response()->json([
+            'message' => 'Buku sedang dipinjam'
+        ], 409);
     }
+
+    // Menghubungkan buku dengan member
+    $book->update([
+        'member_id' => $member->id,
+        'is_available' => false,
+    ]);
+
+    // Mengembalikan response
+    return response()->json([
+        'message' => 'Buku berhasil dipinjam',
+        'book' => $book,
+    ], 200);
+}
 
     /**
      * TODO 5: Lengkapi method ini agar member dapat mengembalikan buku.
@@ -66,15 +76,27 @@ class MemberController extends Controller
      * 2. Update Book: set member_id jadi null, dan is_available jadi true
      * 3. Kembalikan response JSON konfirmasi pengembalian
      */
-    public function returnBook(Member $member, Book $book)
-    {
-        // TODO: cek apakah $book->member_id sama dengan $member->id
-
-
-        // TODO: update Book -> lepaskan relasi dan tandai tersedia kembali
-
-
-        // TODO: kembalikan response JSON, contoh:
-        // return response()->json(['message' => 'Buku berhasil dikembalikan']);
+   public function returnBook(Member $member, Book $book)
+{
+    // Periksa apakah buku dipinjam oleh member tersebut
+    if ($book->member_id != $member->id) {
+        return response()->json([
+            'message' => 'Buku bukan milik member ini'
+        ], 409);
     }
+
+    // Mengembalikan buku
+    $book->update([
+        'member_id' => null,
+        'is_available' => true,
+    ]);
+
+    return response()->json([
+        'message' => 'Buku berhasil dikembalikan',
+        'book' => $book
+    ], 200);
 }
+
+
+}
+
